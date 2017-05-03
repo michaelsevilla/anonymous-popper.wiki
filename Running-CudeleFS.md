@@ -1,6 +1,8 @@
 # Running CudeleFS
 
-First, build my branch for [CudeleFS](https://github.com/michaelsevilla/ceph/compare/ae087232816c57692e3ee8de1ca82e23416bee9d...michaelsevilla:8adf01b98af39502aa7fe3d10c4b19935508eaa7) and start Ceph. Assuming you are in the container, at the correct directory, your setup should look like this:
+First, build my branch for [CudeleFS](https://github.com/michaelsevilla/ceph/compare/ae087232816c57692e3ee8de1ca82e23416bee9d...michaelsevilla:8adf01b98af39502aa7fe3d10c4b19935508eaa7) and start Ceph. These notes were adapted from the deploy code for the [decoupled namespace experiments](https://github.com/michaelsevilla/anonymous-popper/blob/master/experiments/fuse/batchfs/workloads/journal-vapply.yml), which is launched using the [`run.sh`](https://github.com/michaelsevilla/anonymous-popper/blob/master/experiments/fuse/batchfs/run.sh) script.
+
+Assuming you are in the container, at the correct directory, your setup should look like this:
 
 ```bash
 root@f6f6597a307b:/ceph/build# bin/ceph -s
@@ -75,7 +77,9 @@ root@f6f6597a307b:/ceph/build# bin/ceph daemon mds.b perf dump | grep req
         "dispatch_server_request": 0
 ```
 
-  - name: decouple subtree and copy the journal of events to the client (setup)
+
+
+Decouple subtree and copy the journal of events to the client (setup)
     copy: src="{{ playbook_dir|dirname }}/site/basejournal.bin" dest="/etc/ceph/basejournal.bin"
 
   - name: materialize the snapshot in client memory
