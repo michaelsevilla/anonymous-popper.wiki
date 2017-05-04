@@ -7,8 +7,6 @@ Assuming you are in the container, at the correct directory, your setup should l
 ```bash
 root@f6f6597a307b:/ceph/build# bin/ceph -s
 *** DEVELOPER MODE: setting PATH, PYTHONPATH and LD_LIBRARY_PATH ***
-2017-05-03 19:55:12.543279 7fe652c76700 -1 WARNING: the following dangerous and experimental features are enabled: *
-2017-05-03 19:55:12.548043 7fe652c76700 -1 WARNING: the following dangerous and experimental features are enabled: *
     cluster a43c2184-e20d-400f-aa32-3e1299c85c73
      health HEALTH_OK
      monmap e2: 3 mons at {a=172.17.0.2:6789/0,b=172.17.0.2:6790/0,c=172.17.0.2:6791/0}
@@ -77,20 +75,45 @@ root@f6f6597a307b:/ceph/build# bin/ceph daemon mds.b perf dump | grep req
         "dispatch_server_request": 0
 ```
 
+Decouple subtree:
 
+```bash
+root@f6f6597a307b:/ceph/build# mkdir /mnt/cephfs/bogus
+root@f6f6597a307b:/ceph/build# bin/cephfs-journal-tool journal export myjournal.bin 
+journal is 4194304~7150
+wrote 7150 bytes at offset 4194304 to myjournal.bin
+NOTE: this is a _sparse_ file; you can
+	$ tar cSzf myjournal.bin.tgz myjournal.bin
+      to efficiently compress it while preserving sparseness.
+```
 
-Decouple subtree and copy the journal of events to the client (setup)
-    copy: src="{{ playbook_dir|dirname }}/site/basejournal.bin" dest="/etc/ceph/basejournal.bin"
+Materialize the snapshot in client memory:
 
-  - name: materialize the snapshot in client memory
-    shell: docker exec cephfs cephfs-journal-tool journal import /etc/ceph/basejournal.bin
-    register: results
-  - local_action: lineinfile dest="{{ output }}" line="snapshot,{{ ansible_date_time.time }},{{ results.delta }}" create="yes"
+```bash
+root@f6f6597a307b:/ceph/build# bin/cephfs-journal-tool journal import myjournal.bin
+undump myjournal.bin
+start 4194304 len 7150 write_pos 4196467 format 1 trimmed_pos 4194304
+writing header 200.00000000
+Purging 2 objects from 1
+ writing 4194304~7150
+done.
+```
 
-  - name: add events to the in memory journal (the flag SHOULD be save)
-    shell: docker exec cephfs cephfs-journal-tool event create summary --nfiles {{ nfiles }} --persist false
-    register: results
-  - local_action: lineinfile dest="{{ output }}" line="create,{{ ansible_date_time.time }},{{ results.delta }}" create="yes"
+Add events to the in-memory journal:
+
+```bash
+root@f6f6597a307b:/ceph/build# bin/cephfs-journal-tool event create summary --nfiles 100 --persist false
+2017-05-04 00:12:53.206187 7f9e55dc6cc0  0 main_event: found update type=openc while searching for decoupled_dir=bogus
+2017-05-04 00:12:53.206201 7f9e55dc6cc0  0 main_event: found update type=cap update while searching for decoupled_dir=bogus
+2017-05-04 00:12:53.206203 7f9e55dc6cc0  0 main_event: found update type=mkdir while searching for decoupled_dir=bogus
+Events by type:
+  SESSION: 1
+  SUBTREEMAP: 1
+  SUBTREEMAP_TEST: 4
+  UPDATE: 103
+Errors: 0
+```
+
 
   - name: add events to the in memory journal and save to a file
     shell: docker exec cephfs cephfs-journal-tool event create summary --nfiles {{ nfiles }} --persist true --file /etc/ceph/events.bin
@@ -133,3 +156,14 @@ Decouple subtree and copy the journal of events to the client (setup)
     shell: docker exec ceph-{{ ansible_hostname }}-mds ceph daemon mds.{{ ansible_hostname }} merge /etc/ceph/events.bin
     register: results
   - local_action: lineinfile dest="{{ output }}" line="v.apply,{{ ansible_date_time.time }},{{ results.delta }}" create="yes"
+
+
+  - name: move that file to the metadata server
+    copy: dest="/etc/ceph/events.bin" src="/tmp/events.bin"
+
+  - name: merge it
+    shell: docker exec ceph-{{ ansible_hostname }}-mds ceph daemon mds.{{ ansible_hostname }} merge /etc/ceph/events.bin
+    register: results
+  - local_action: lineinfile dest="{{ output }}" line="v.apply,{{ ansible_date_time.time }},{{ results.delta }}" create="yes"
+Contact GitHub API Training Shop Blog About
+`
