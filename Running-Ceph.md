@@ -1,4 +1,7 @@
 # Running Ceph
+
+For these directions, please replace "<CONTAINER>" with the name of the container I started for you (either "cudelefs-dev" or "ceph-plfs-dev"). 
+
 Log into our cluster:
 
 ```bash
@@ -9,7 +12,7 @@ minion@piha:~$ ssh minion@192.168.140.85
 Now go inside the container:
 
 ```bash
-minion@pl3:~$ docker exec -it cudelefs-dev /bin/bash
+minion@pl3:~$ docker exec -it <CONTAINER> /bin/bash
 root@68407c1d87a5:/ceph# cd build
 ```
 
