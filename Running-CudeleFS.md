@@ -102,7 +102,7 @@ done.
 Add events to the in-memory journal:
 
 ```bash
-root@f6f6597a307b:/ceph/build# bin/cephfs-journal-tool event create summary --nfiles 100 --persist false
+root@474aa159fd9b:/ceph/build# bin/cephfs-journal-tool event create summary --nfiles 100 --persist true --file events.bin
 2017-05-04 00:12:53.206187 7f9e55dc6cc0  0 main_event: found update type=openc while searching for decoupled_dir=bogus
 2017-05-04 00:12:53.206201 7f9e55dc6cc0  0 main_event: found update type=cap update while searching for decoupled_dir=bogus
 2017-05-04 00:12:53.206203 7f9e55dc6cc0  0 main_event: found update type=mkdir while searching for decoupled_dir=bogus
@@ -114,56 +114,45 @@ Events by type:
 Errors: 0
 ```
 
+Merge the updates into the metadata server:
 
-  - name: add events to the in memory journal and save to a file
-    shell: docker exec cephfs cephfs-journal-tool event create summary --nfiles {{ nfiles }} --persist true --file /etc/ceph/events.bin
-    register: results
-  - local_action: lineinfile dest="{{ output }}" line="save,{{ ansible_date_time.time }},{{ results.delta }}" create="yes"
+```bash
+root@474aa159fd9b:/ceph/build# bin/ceph daemon mds.b merge events.bin 
+*** DEVELOPER MODE: setting PATH, PYTHONPATH and LD_LIBRARY_PATH ***
+{
+    "return_code": 104
+}
+```
 
-  - name: persist (and make redundant) our journal of additional events
-    shell: docker exec cephfs rados -p cephfs_metadata put bogusjournal.bin /etc/ceph/events.bin
-    register: results
-  - local_action: lineinfile dest="{{ output }}" line="persist,{{ ansible_date_time.time }},{{ results.delta }}" create="yes"
+Check to see the new files:
 
-  - name: add events to the in memory journal and apply them to the metadata store
-    shell: docker exec cephfs cephfs-journal-tool event create summary --nfiles {{ nfiles }} --memapply true
-    register: results
-  - local_action: lineinfile dest="{{ output }}" line="apply,{{ ansible_date_time.time }},{{ results.delta }}" create="yes"
-
-  - name: apply the events again (required for correctness -- it is a bug)
-    shell: docker exec cephfs cephfs-journal-tool event apply summary
-    register: results
-  - local_action: lineinfile dest="{{ output }}" line="apply1,{{ ansible_date_time.time }},{{ results.delta }}" create="yes"
-
-  - name: get the size of the journal file (to estimate transfer time)
-    shell: ls -l /etc/ceph/events.bin | awk '{print $5}'
-    register: results
-  - local_action: lineinfile dest="{{ playbook_dir|dirname }}/results/{{ nfiles }}/fsize.txt" line="{{ nfiles }},{{ ansible_date_time.time }},{{ results.stdout }}" create="yes"
-
-  - name: move that file to the control server
-    fetch: src="/etc/ceph/events.bin" dest="/tmp/events.bin" flat=yes
-
-- hosts: mdss[0]
-  become: True
-  tasks:
-
-  - set_fact: output="{{ playbook_dir|dirname }}/results/{{ nfiles }}/summary-{{ stream }}.txt"
-
-  - name: move that file to the metadata server
-    copy: dest="/etc/ceph/events.bin" src="/tmp/events.bin"
-
-  - name: merge it
-    shell: docker exec ceph-{{ ansible_hostname }}-mds ceph daemon mds.{{ ansible_hostname }} merge /etc/ceph/events.bin
-    register: results
-  - local_action: lineinfile dest="{{ output }}" line="v.apply,{{ ansible_date_time.time }},{{ results.delta }}" create="yes"
-
-
-  - name: move that file to the metadata server
-    copy: dest="/etc/ceph/events.bin" src="/tmp/events.bin"
-
-  - name: merge it
-    shell: docker exec ceph-{{ ansible_hostname }}-mds ceph daemon mds.{{ ansible_hostname }} merge /etc/ceph/events.bin
-    register: results
-  - local_action: lineinfile dest="{{ output }}" line="v.apply,{{ ansible_date_time.time }},{{ results.delta }}" create="yes"
-Contact GitHub API Training Shop Blog About
-`
+```bash
+root@474aa159fd9b:/ceph/build# touch /mnt/cephfs/bogus/slkgasdh
+root@474aa159fd9b:/ceph/build# ls /mnt/cephfs/bogus/
+bogusfile0-ino-1099511627780.txt   bogusfile32-ino-1099511627812.txt  bogusfile56-ino-1099511627836.txt  bogusfile8-ino-1099511627788.txt
+bogusfile1-ino-1099511627781.txt   bogusfile33-ino-1099511627813.txt  bogusfile57-ino-1099511627837.txt  bogusfile80-ino-1099511627860.txt
+bogusfile10-ino-1099511627790.txt  bogusfile34-ino-1099511627814.txt  bogusfile58-ino-1099511627838.txt  bogusfile81-ino-1099511627861.txt
+bogusfile11-ino-1099511627791.txt  bogusfile35-ino-1099511627815.txt  bogusfile59-ino-1099511627839.txt  bogusfile82-ino-1099511627862.txt
+bogusfile12-ino-1099511627792.txt  bogusfile36-ino-1099511627816.txt  bogusfile6-ino-1099511627786.txt   bogusfile83-ino-1099511627863.txt
+bogusfile13-ino-1099511627793.txt  bogusfile37-ino-1099511627817.txt  bogusfile60-ino-1099511627840.txt  bogusfile84-ino-1099511627864.txt
+bogusfile14-ino-1099511627794.txt  bogusfile38-ino-1099511627818.txt  bogusfile61-ino-1099511627841.txt  bogusfile85-ino-1099511627865.txt
+bogusfile15-ino-1099511627795.txt  bogusfile39-ino-1099511627819.txt  bogusfile62-ino-1099511627842.txt  bogusfile86-ino-1099511627866.txt
+bogusfile16-ino-1099511627796.txt  bogusfile4-ino-1099511627784.txt   bogusfile63-ino-1099511627843.txt  bogusfile87-ino-1099511627867.txt
+bogusfile17-ino-1099511627797.txt  bogusfile40-ino-1099511627820.txt  bogusfile64-ino-1099511627844.txt  bogusfile88-ino-1099511627868.txt
+bogusfile18-ino-1099511627798.txt  bogusfile41-ino-1099511627821.txt  bogusfile65-ino-1099511627845.txt  bogusfile89-ino-1099511627869.txt
+bogusfile19-ino-1099511627799.txt  bogusfile42-ino-1099511627822.txt  bogusfile66-ino-1099511627846.txt  bogusfile9-ino-1099511627789.txt
+bogusfile2-ino-1099511627782.txt   bogusfile43-ino-1099511627823.txt  bogusfile67-ino-1099511627847.txt  bogusfile90-ino-1099511627870.txt
+bogusfile20-ino-1099511627800.txt  bogusfile44-ino-1099511627824.txt  bogusfile68-ino-1099511627848.txt  bogusfile91-ino-1099511627871.txt
+bogusfile21-ino-1099511627801.txt  bogusfile45-ino-1099511627825.txt  bogusfile69-ino-1099511627849.txt  bogusfile92-ino-1099511627872.txt
+bogusfile22-ino-1099511627802.txt  bogusfile46-ino-1099511627826.txt  bogusfile7-ino-1099511627787.txt   bogusfile93-ino-1099511627873.txt
+bogusfile23-ino-1099511627803.txt  bogusfile47-ino-1099511627827.txt  bogusfile70-ino-1099511627850.txt  bogusfile94-ino-1099511627874.txt
+bogusfile24-ino-1099511627804.txt  bogusfile48-ino-1099511627828.txt  bogusfile71-ino-1099511627851.txt  bogusfile95-ino-1099511627875.txt
+bogusfile25-ino-1099511627805.txt  bogusfile49-ino-1099511627829.txt  bogusfile72-ino-1099511627852.txt  bogusfile96-ino-1099511627876.txt
+bogusfile26-ino-1099511627806.txt  bogusfile5-ino-1099511627785.txt   bogusfile73-ino-1099511627853.txt  bogusfile97-ino-1099511627877.txt
+bogusfile27-ino-1099511627807.txt  bogusfile50-ino-1099511627830.txt  bogusfile74-ino-1099511627854.txt  bogusfile98-ino-1099511627878.txt
+bogusfile28-ino-1099511627808.txt  bogusfile51-ino-1099511627831.txt  bogusfile75-ino-1099511627855.txt  bogusfile99-ino-1099511627879.txt
+bogusfile29-ino-1099511627809.txt  bogusfile52-ino-1099511627832.txt  bogusfile76-ino-1099511627856.txt  slkgasdh
+bogusfile3-ino-1099511627783.txt   bogusfile53-ino-1099511627833.txt  bogusfile77-ino-1099511627857.txt
+bogusfile30-ino-1099511627810.txt  bogusfile54-ino-1099511627834.txt  bogusfile78-ino-1099511627858.txt
+bogusfile31-ino-1099511627811.txt  bogusfile55-ino-1099511627835.txt  bogusfile79-ino-1099511627859.txt
+```
