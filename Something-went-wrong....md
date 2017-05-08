@@ -1,4 +1,4 @@
-# If something goes wrong
+# Something went wrong
 
 Check to see if a build container is running:
 
