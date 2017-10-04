@@ -1,0 +1,48 @@
+# Quickstart
+
+Get the code and build it:
+```bash
+apt-get install -y liboost-python-dev
+git clone https://github.com/michaelsevilla/anonymous-popper.git cudelefs-popper
+git clone https://github.com/michaelsevilla/ceph.git cudelefs
+cd cudelefs
+git checkout cudele
+git submodule update --init --recursive
+docker run -d -it \
+  --name cudelefs-dev \
+  -v `pwd`:/ceph \
+  -v /dev:/dev \
+  -v run:/run \
+  -v /sys:/sys \
+  --privileged \
+  -v /mnt/cephfs:/mnt/cephfs:shared \
+  --entrypoint=/bin/bash \
+  cephbuilder/ceph:jewel
+docker exec -it cudelefs-dev /bin/bash
+mkdir build
+cd build
+cmake ..
+make -j24
+```
+
+Start Ceph and mount the file system:
+```bash
+../src/vstart.sh -n
+[... snip ...]
+bin/ceph -s
+[... snip ...]
+    cluster 37f8a919-d6e9-4812-bfb4-748427279f90
+     health HEALTH_WARN
+            3 near full osd(s)
+     monmap e2: 3 mons at {a=172.17.0.3:6789/0,b=172.17.0.3:6790/0,c=172.17.0.3:6791/0}
+            election epoch 6, quorum 0,1,2 a,b,c
+      fsmap e7: 1/1/1 up {0=a=up:active}, 2 up:standby
+        mgr no daemons active 
+     osdmap e11: 3 osds: 3 up, 3 in
+            flags nearfull,sortbitwise,require_jewel_osds,require_kraken_osds
+      pgmap v22: 24 pgs, 3 pools, 702 bytes data, 15 objects
+            1026 GB used, 159 GB / 1185 GB avail
+                  24 active+clean
+  client io 0 B/s wr, 0 op/s rd, 3 op/s wrbin/ceph daemon mds.a git_version
+```
+
