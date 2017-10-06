@@ -46,3 +46,6 @@ bin/ceph -s
   client io 0 B/s wr, 0 op/s rd, 3 op/s wrbin/ceph daemon mds.a git_version
 ```
 
+### Caps
+
+The client renews caps every 20 seconds. 
