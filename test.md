@@ -46,6 +46,19 @@ bin/ceph -s
   client io 0 B/s wr, 0 op/s rd, 3 op/s wrbin/ceph daemon mds.a git_version
 ```
 
-### Caps
+## Caps
 
-The client renews caps every 20 seconds. 
+### Attempt 1: set `I_COMPLETE`
+
+This flag indicates that a directory is a complete cached copy. We need to clear this on the client's cache. Here we hope that by setting the flag on the parent directory when we merge the updates. We can't do it when we write it into the log because the log event is already there.x The client renews caps every 20 seconds -- so it should at least pull a new copy then. The flag guards:
+
+> The only way we set the I_COMPLETE flag is when we create an empty directory, or when we do a complete listdir on one. That makes it pretty difficult to get the flag back (and so do the optimal create path) once you lose it. :( I'd love a better way to do so, but we'll have to look at what's involved in a bit of depth.
+
+-- Greg Farnum on the [mailing list](https://www.spinics.net/lists/ceph-devel/msg22074.html)
+
+FAIL: the I_COMPLETE flag is only part of the client headers. We need to clear it from the client's cache by sending it a message.
+
+### Attempt 2: trigger client cache trim for this inode
+
+
+
