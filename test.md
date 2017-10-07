@@ -60,5 +60,5 @@ FAIL: the I_COMPLETE flag is only part of the client headers. We need to clear i
 
 ### Attempt 2: trigger client cache trim for this inode
 
-
+There is a function `issue_caps()` that will send out messages to clients if their capability is revoked. This function is shared functionality for the mds to give the client its requested capability. For each capability, figure out what the client has pending, wants, and allows. If the file is deleted, revoke the capability. If the mds needs to revoke existing capabilities, it pushes the capability on a list. 
 
