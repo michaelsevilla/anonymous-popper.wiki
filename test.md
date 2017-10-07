@@ -62,3 +62,17 @@ FAIL: the I_COMPLETE flag is only part of the client headers. We need to clear i
 
 There is a function `issue_caps()` that will send out messages to clients if their capability is revoked. This function is shared functionality for the mds to give the client its requested capability. For each capability, figure out what the client has pending, wants, and allows. If the file is deleted, revoke the capability. If the mds needs to revoke existing capabilities, it pushes the capability on a list. 
 
+This should work because the client doing a read with a clean cache is:
+
+```bash
+1 issued pAsLsXsFs
+```
+
+The client doing a read with a dirty cache is:
+
+```bash
+0 issued pAsLsXsFsx
+```
+
+Ugh -- read the cap code for debugging
+
