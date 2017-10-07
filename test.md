@@ -74,5 +74,7 @@ The client doing a read with a dirty cache is:
 0 issued pAsLsXsFsx
 ```
 
+The new capability is client can read and update (x) the file (F). This is not what we want. Instead we want I_COMPLETE to be set. But I_COMPLETE is only managed by the client. We need a way for the mds to tell the client to drop its capability for the decoupled directory.
+
 Ugh -- read the cap code for debugging
 
