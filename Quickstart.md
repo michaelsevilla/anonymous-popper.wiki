@@ -23,3 +23,5 @@ Push the image somewhere we can get it.
 $ docker tag ceph/daemon:8adf01b michaelsevilla/ceph-daemon:8adf01b
 $ docker push michaelsevilla/ceph-daemon:8adf01b
 ```
+
+sudo apt-get install -y gdisk
